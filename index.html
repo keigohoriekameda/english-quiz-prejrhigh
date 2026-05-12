@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小6英単語クイズ</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Helvetica Neue',Arial,'Hiragino Kaku Gothic ProN',sans-serif;background:#f5f5f7;min-height:100vh;}
+.app{padding:1rem;max-width:640px;margin:0 auto;}
+.screen{display:none;}
+.screen.active{display:block;}
+
+/* ログイン */
+.login-wrap{text-align:center;padding:3rem 1rem;}
+.login-logo{font-size:48px;margin-bottom:1rem;}
+.login-wrap h1{font-size:24px;font-weight:600;color:#1d1d1f;margin-bottom:8px;}
+.login-wrap p{font-size:14px;color:#6e6e73;margin-bottom:2rem;}
+.id-input{font-size:24px;letter-spacing:5px;text-align:center;width:240px;padding:12px 16px;border-radius:12px;border:2px solid #d2d2d7;color:#1d1d1f;background:#fff;display:block;margin:0 auto 10px;}
+.id-input:focus{outline:none;border-color:#534AB7;}
+.login-btn{padding:13px 36px;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;border:none;background:#534AB7;color:white;margin-top:6px;transition:background .15s;}
+.login-btn:hover{background:#3C3489;}
+.login-btn:disabled{background:#d2d2d7;color:#6e6e73;cursor:default;}
+.login-err{font-size:13px;color:#E24B4A;min-height:20px;margin-bottom:6px;}
+.login-hint{font-size:12px;color:#6e6e73;margin-top:14px;}
+.loading-msg{font-size:14px;color:#6e6e73;margin-top:12px;min-height:20px;}
+
+/* ヘッダー */
+.app-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;}
+.app-header h1{font-size:20px;font-weight:600;color:#1d1d1f;}
+.header-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+.user-badge{font-size:12px;background:#EEEDFE;color:#3C3489;padding:4px 10px;border-radius:20px;font-weight:600;}
+.icon-btn{font-size:12px;background:none;border:1px solid #d2d2d7;color:#6e6e73;cursor:pointer;padding:4px 10px;border-radius:20px;transition:all .15s;}
+.icon-btn:hover{background:#f5f5f7;}
+.icon-btn.danger{border-color:#F09595;color:#A32D2D;}
+.icon-btn.danger:hover{background:#FCEBEB;}
+
+/* レベルマップ */
+.map-sub{font-size:13px;color:#6e6e73;margin-bottom:.75rem;text-align:center;}
+.level-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:.5rem;}
+.lv-btn{border-radius:12px;padding:10px 4px 8px;text-align:center;cursor:pointer;border:2px solid transparent;transition:all .15s;position:relative;background:#fff;}
+.lv-btn:hover:not(.locked){transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.1);}
+.lv-num{font-size:14px;font-weight:600;}
+.lv-info{font-size:10px;margin-top:2px;line-height:1.4;}
+.lv-star{font-size:11px;position:absolute;top:3px;right:5px;}
+.lv-stats{font-size:10px;margin-top:3px;line-height:1.5;opacity:.9;}
+.lv-btn.locked{opacity:.4;cursor:default;}
+.map-legend{margin-top:.5rem;font-size:11px;color:#6e6e73;text-align:center;}
+
+/* モーダル */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:100;}
+.modal-bg.hidden{display:none;}
+.modal{background:#fff;border-radius:16px;padding:1.75rem 1.5rem;max-width:340px;width:90%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.2);}
+.modal h3{font-size:18px;font-weight:600;color:#1d1d1f;margin-bottom:.75rem;}
+.modal-body{font-size:13px;color:#6e6e73;margin-bottom:1rem;line-height:1.7;text-align:left;}
+.modal-warning{background:#FCEBEB;border-radius:8px;padding:10px 12px;font-size:12px;color:#A32D2D;margin-bottom:1.25rem;line-height:1.6;text-align:left;}
+.modal-btns{display:flex;gap:8px;justify-content:center;}
+.modal-cancel{padding:10px 20px;border-radius:10px;font-size:14px;font-weight:500;cursor:pointer;border:1px solid #d2d2d7;background:transparent;color:#6e6e73;}
+.modal-cancel:hover{background:#f5f5f7;}
+.modal-danger{padding:10px 20px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;border:none;background:#E24B4A;color:white;}
+.modal-danger:hover{background:#A32D2D;}
+
+/* クイズ */
+.quiz-top{display:flex;align-items:center;gap:10px;margin-bottom:1rem;}
+.back-btn{background:none;border:none;cursor:pointer;font-size:22px;color:#6e6e73;padding:4px;}
+.quiz-title{font-size:15px;font-weight:600;color:#1d1d1f;}
+.prog-bg{flex:1;background:#e5e5ea;border-radius:8px;height:8px;}
+.prog-fill{height:8px;border-radius:8px;transition:width .4s;}
+.stats-row{display:flex;gap:10px;justify-content:center;margin-bottom:1rem;}
+.stat{background:#fff;border-radius:12px;padding:8px 16px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.08);}
+.stat-n{font-size:20px;font-weight:600;}
+.stat-l{font-size:11px;color:#6e6e73;}
+.q-card{background:#fff;border-radius:16px;padding:1.75rem;margin-bottom:1rem;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08);}
+.q-badge{display:inline-block;font-size:11px;padding:3px 10px;border-radius:20px;margin-bottom:.75rem;font-weight:600;}
+.q-word{font-size:38px;font-weight:700;color:#1d1d1f;margin-bottom:.5rem;letter-spacing:1px;}
+.q-hint{font-size:13px;color:#6e6e73;}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem;}
+.choice{padding:16px;border-radius:12px;border:2px solid #d2d2d7;background:#fff;cursor:pointer;font-size:15px;color:#1d1d1f;transition:all .15s;text-align:center;font-weight:500;}
+.choice:hover:not(:disabled){border-color:#534AB7;background:#EEEDFE;}
+.choice.correct{background:#EAF3DE;border-color:#639922;color:#3B6D11;}
+.choice.wrong{background:#FCEBEB;border-color:#A32D2D;color:#A32D2D;}
+.choice:disabled{cursor:default;}
+.feedback{text-align:center;padding:12px;border-radius:10px;font-size:15px;font-weight:600;margin-bottom:1rem;min-height:44px;}
+.feedback.correct{background:#EAF3DE;color:#3B6D11;}
+.feedback.wrong{background:#FCEBEB;color:#A32D2D;}
+.next-btn{width:100%;padding:14px;border-radius:12px;font-size:16px;font-weight:600;cursor:pointer;border:none;color:white;transition:background .15s;}
+.next-btn:disabled{background:#d2d2d7;color:#6e6e73;cursor:default;}
+
+/* 結果 */
+.result-card{background:#fff;border-radius:16px;padding:2rem;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08);}
+.result-big{font-size:56px;margin-bottom:.5rem;}
+.result-score{font-size:40px;font-weight:700;color:#1d1d1f;margin-bottom:.25rem;}
+.result-pct{font-size:14px;color:#6e6e73;margin-bottom:.75rem;}
+.result-msg{font-size:17px;font-weight:600;margin-bottom:.25rem;color:#1d1d1f;}
+.result-sub{font-size:13px;color:#6e6e73;margin-bottom:.75rem;}
+.r-badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:1rem;}
+.r-badge{display:inline-block;padding:5px 14px;border-radius:20px;font-size:13px;font-weight:600;}
+.r-stats-box{background:#f5f5f7;border-radius:12px;padding:14px 16px;margin-bottom:1.25rem;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center;}
+.r-stat-n{font-size:20px;font-weight:700;color:#1d1d1f;}
+.r-stat-l{font-size:11px;color:#6e6e73;}
+.btn-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+.outline-btn{padding:11px 20px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;border:2px solid;background:transparent;transition:all .15s;}
+.saving{font-size:12px;color:#6e6e73;text-align:center;margin-top:.75rem;}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- リセット確認モーダル -->
+<div class="modal-bg hidden" id="reset-modal">
+  <div class="modal">
+    <h3>進捗をリセットする？</h3>
+    <div class="modal-body">
+      リセットすると、以下がすべて消えます：<br>
+      ・クリア記録（★マーク）<br>
+      ・各レベルの最高スコア<br>
+      ・各レベルのプレイ回数<br><br>
+      リセット後は Lv 1 だけ解放された状態に戻り、Lv 2 以降は再度クリアして解放する必要があります。
+    </div>
+    <div class="modal-warning">
+      ⚠️ この操作は元に戻せません。本当によいですか？
+    </div>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeResetModal()">やめる</button>
+      <button class="modal-danger" onclick="confirmReset()">リセットする</button>
+    </div>
+  </div>
+</div>
+
+<!-- ログイン -->
+<div id="sc-login" class="screen active">
+  <div class="login-wrap">
+    <div class="login-logo">🇬🇧</div>
+    <h1>小6英単語クイズ</h1>
+    <p>学習IDを入力してスタートしよう！</p>
+    <input class="id-input" id="id-input" type="text" maxlength="8" placeholder="1432j001" autocomplete="off" spellcheck="false"/>
+    <div class="login-err" id="login-err"></div>
+    <button class="login-btn" id="login-btn" onclick="doLogin()" disabled>スタート！</button>
+    <p class="login-hint">8文字のIDを入力してね</p>
+    <div class="loading-msg" id="loading-msg"></div>
+  </div>
+</div>
+
+<!-- レベルマップ -->
+<div id="sc-map" class="screen">
+  <div class="app-header">
+    <h1>英単語クイズ</h1>
+    <div class="header-right">
+      <span class="user-badge" id="user-badge"></span>
+      <button class="icon-btn danger" onclick="openResetModal()">リセット</button>
+      <button class="icon-btn" onclick="doLogout()">ログアウト</button>
+    </div>
+  </div>
+  <p class="map-sub">レベルを選んでスタート！80%以上でクリア ★</p>
+  <div class="level-grid" id="level-grid"></div>
+  <div class="map-legend">★ クリア済み ｜ 🔒 まだ解放されていないよ</div>
+</div>
+
+<!-- クイズ -->
+<div id="sc-quiz" class="screen">
+  <div class="quiz-top">
+    <button class="back-btn" onclick="goMap()">&#8592;</button>
+    <span class="quiz-title" id="q-title"></span>
+    <div class="prog-bg"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    <span style="font-size:13px;color:#6e6e73;" id="q-counter"></span>
+  </div>
+  <div class="stats-row">
+    <div class="stat"><div class="stat-n" id="st-c" style="color:#639922">0</div><div class="stat-l">正解</div></div>
+    <div class="stat"><div class="stat-n" id="st-w" style="color:#A32D2D">0</div><div class="stat-l">不正解</div></div>
+  </div>
+  <div class="q-card">
+    <span class="q-badge" id="q-badge"></span>
+    <div class="q-word" id="q-word"></div>
+    <div class="q-hint" id="q-hint"></div>
+  </div>
+  <div class="choices" id="choices"></div>
+  <div class="feedback" id="feedback"></div>
+  <button class="next-btn" id="next-btn" disabled onclick="nextQ()">次の問題へ →</button>
+</div>
+
+<!-- 結果 -->
+<div id="sc-result" class="screen">
+  <div class="result-card">
+    <div class="result-big" id="r-emoji"></div>
+    <div class="result-score" id="r-score"></div>
+    <div class="result-pct" id="r-pct"></div>
+    <div class="result-msg" id="r-msg"></div>
+    <div class="result-sub" id="r-sub"></div>
+    <div class="r-badges" id="r-badges"></div>
+    <div class="r-stats-box">
+      <div><div class="r-stat-n" id="rs-plays"></div><div class="r-stat-l">プレイ回数</div></div>
+      <div><div class="r-stat-n" id="rs-best"></div><div class="r-stat-l">最高スコア</div></div>
+      <div><div class="r-stat-n" id="rs-cleared"></div><div class="r-stat-l">クリア済み</div></div>
+    </div>
+    <div class="btn-row" id="r-btns"></div>
+    <div class="saving" id="r-saving"></div>
+  </div>
+</div>
+
+</div><!-- /.app -->
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+// ============================
+// Firebase 設定
+// ============================
+const firebaseConfig = {
+  apiKey: "AIzaSyBm8Iq4limV3zgg6SU66wGgGusprUrW0ts",
+  authDomain: "english-quiz-pre-jrhigh.firebaseapp.com",
+  projectId: "english-quiz-pre-jrhigh",
+  storageBucket: "english-quiz-pre-jrhigh.firebasestorage.app",
+  messagingSenderId: "489317487002",
+  appId: "1:489317487002:web:d5b737057bdf8b8dc76a23"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// ============================
+// 単語データ
+// ============================
+const WORDS = [
+  {en:"I",ja:"わたし",hint:""},{en:"he",ja:"かれ",hint:""},{en:"we",ja:"わたしたち",hint:""},{en:"my",ja:"わたしの",hint:""},{en:"do",ja:"する",hint:""},{en:"go",ja:"行く",hint:""},{en:"P.E.",ja:"体育",hint:"教科"},{en:"she",ja:"かのじょ",hint:""},{en:"you",ja:"あなた",hint:""},{en:"see",ja:"見る",hint:""},{en:"saw",ja:"見た",hint:"see の過去形"},{en:"had",ja:"持っていた",hint:"have の過去形"},{en:"ate",ja:"食べた",hint:"eat の過去形"},{en:"eat",ja:"食べる",hint:""},{en:"red",ja:"赤",hint:"色"},{en:"big",ja:"大きい",hint:""},{en:"bad",ja:"悪い",hint:""},{en:"May",ja:"5月",hint:""},{en:"cat",ja:"ねこ",hint:""},{en:"dog",ja:"いぬ",hint:""},{en:"hot",ja:"暑い・熱い",hint:""},{en:"sad",ja:"悲しい",hint:""},{en:"egg",ja:"たまご",hint:""},
+  {en:"they",ja:"かれら",hint:""},{en:"your",ja:"あなたの",hint:""},{en:"play",ja:"遊ぶ・する",hint:""},{en:"have",ja:"持っている",hint:""},{en:"like",ja:"好き",hint:""},{en:"went",ja:"行った",hint:"go の過去形"},{en:"read",ja:"読む",hint:""},{en:"blue",ja:"青",hint:"色"},{en:"milk",ja:"牛乳",hint:""},{en:"rice",ja:"お米",hint:""},{en:"bird",ja:"鳥",hint:""},{en:"good",ja:"良い",hint:""},{en:"math",ja:"算数・数学",hint:"教科"},{en:"cold",ja:"冷たい・寒い",hint:""},{en:"come",ja:"来る",hint:""},{en:"want",ja:"ほしい",hint:""},{en:"park",ja:"公園",hint:""},{en:"desk",ja:"つくえ",hint:""},{en:"June",ja:"6月",hint:""},{en:"July",ja:"7月",hint:""},
+  {en:"hello",ja:"こんにちは",hint:"あいさつ"},{en:"sorry",ja:"ごめんなさい",hint:""},{en:"study",ja:"勉強する",hint:""},{en:"drink",ja:"飲む",hint:""},{en:"write",ja:"書く",hint:""},{en:"small",ja:"小さい",hint:""},{en:"happy",ja:"うれしい",hint:""},{en:"white",ja:"白",hint:"色"},{en:"black",ja:"黒",hint:"色"},{en:"green",ja:"緑",hint:"色"},{en:"apple",ja:"りんご",hint:""},{en:"bread",ja:"パン",hint:""},{en:"first",ja:"1番目",hint:"序数"},{en:"third",ja:"3番目",hint:"序数"},{en:"tired",ja:"つかれた",hint:""},{en:"music",ja:"音楽",hint:"教科"},{en:"forty",ja:"40",hint:"uがない！"},{en:"fifty",ja:"50",hint:""},{en:"March",ja:"3月",hint:""},{en:"April",ja:"4月",hint:""},{en:"chair",ja:"いす",hint:""},{en:"water",ja:"水",hint:""},{en:"spring",ja:"春",hint:"季節"},{en:"summer",ja:"夏",hint:"季節"},{en:"winter",ja:"冬",hint:"季節"},
+  {en:"school",ja:"学校",hint:""},{en:"second",ja:"2番目",hint:"序数"},{en:"yellow",ja:"黄色",hint:"色"},{en:"hungry",ja:"おなかがすいた",hint:""},{en:"Sunday",ja:"日曜日",hint:""},{en:"Monday",ja:"月曜日",hint:""},{en:"Friday",ja:"金曜日",hint:""},{en:"eleven",ja:"11",hint:""},{en:"twelve",ja:"12",hint:""},{en:"pencil",ja:"えんぴつ",hint:""},
+  {en:"hundred",ja:"100",hint:""},{en:"science",ja:"理科",hint:"教科"},{en:"library",ja:"図書館",hint:"スペル注意！"},{en:"Tuesday",ja:"火曜日",hint:""},{en:"English",ja:"英語",hint:"教科"},{en:"January",ja:"1月",hint:""},{en:"goodbye",ja:"さようなら",hint:"あいさつ"},{en:"October",ja:"10月",hint:""},{en:"fifteen",ja:"15",hint:""},{en:"station",ja:"駅",hint:""},{en:"August",ja:"8月",hint:""},
+  {en:"thirteen",ja:"13",hint:"30ではない！"},{en:"Saturday",ja:"土曜日",hint:""},{en:"Thursday",ja:"木曜日",hint:""},{en:"favorite",ja:"お気に入り",hint:"スペル注意！"},{en:"February",ja:"2月",hint:"スペル注意！"},{en:"November",ja:"11月",hint:""},{en:"December",ja:"12月",hint:""},{en:"notebook",ja:"ノート",hint:""},{en:"hospital",ja:"病院",hint:""},
+  {en:"thank you",ja:"ありがとう",hint:"あいさつ"},{en:"good morning",ja:"おはようございます",hint:"あいさつ"},{en:"am / is / are",ja:"〜です・いる",hint:"be動詞"},
+  {en:"Wednesday",ja:"水曜日",hint:"スペル注意！"},{en:"September",ja:"9月",hint:""},{en:"fourteen",ja:"14",hint:""},{en:"thirty",ja:"30",hint:"13ではない！"},
+];
+
+const LEVELS = [
+  {id:0,label:"Lv 1",color:"#E24B4A",light:"#FCEBEB",dark:"#A32D2D",minLen:1,maxLen:2,qCount:10},
+  {id:1,label:"Lv 2",color:"#D85A30",light:"#FAECE7",dark:"#712B13",minLen:3,maxLen:3,qCount:10},
+  {id:2,label:"Lv 3",color:"#EF9F27",light:"#FAEEDA",dark:"#633806",minLen:4,maxLen:4,qCount:12},
+  {id:3,label:"Lv 4",color:"#BA7517",light:"#FAEEDA",dark:"#412402",minLen:5,maxLen:5,qCount:12},
+  {id:4,label:"Lv 5",color:"#639922",light:"#EAF3DE",dark:"#27500A",minLen:6,maxLen:6,qCount:15},
+  {id:5,label:"Lv 6",color:"#1D9E75",light:"#E1F5EE",dark:"#085041",minLen:7,maxLen:7,qCount:15},
+  {id:6,label:"Lv 7",color:"#178dd4",light:"#E6F1FB",dark:"#0C447C",minLen:8,maxLen:8,qCount:18},
+  {id:7,label:"Lv 8",color:"#0C447C",light:"#E6F1FB",dark:"#042C53",minLen:9,maxLen:9,qCount:18},
+  {id:8,label:"Lv 9",color:"#534AB7",light:"#EEEDFE",dark:"#3C3489",minLen:10,maxLen:12,qCount:20},
+  {id:9,label:"Lv10",color:"#7F77DD",light:"#EEEDFE",dark:"#26215C",minLen:13,maxLen:99,qCount:20},
+  {id:10,label:"MAX", color:"#D4537E",light:"#FBEAF0",dark:"#4B1528",minLen:0,maxLen:999,qCount:20,isMax:true},
+];
+
+// ============================
+// ユーティリティ
+// ============================
+function wLen(w){return w.en.replace(/[^a-zA-Z]/g,'').length;}
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+function wordsForLv(lv){if(lv.isMax)return shuffle([...WORDS]);return shuffle(WORDS.filter(w=>{const l=wLen(w);return l>=lv.minLen&&l<=lv.maxLen;}));}
+function getWrongOpts(cja,n){return shuffle(WORDS.map(w=>w.ja).filter(j=>j!==cja)).slice(0,n);}
+function defaultData(){return{cleared:[],bestScores:{},playCounts:{}};}
+
+// ============================
+// 状態
+// ============================
+let currentUser=null, userData=defaultData();
+let currentLv=null, questions=[], qi=0, correct=0, wrong=0, answered=false;
+
+// ============================
+// Firebase 読み書き
+// ============================
+async function loadUserData(){
+  try{
+    const ref = doc(db,'users', currentUser);
+    const snap = await getDoc(ref);
+    if(snap.exists()){
+      const d = snap.data();
+      userData = {...defaultData(), ...d};
+      // Firestoreは配列をそのまま保持するが念のため
+      if(!Array.isArray(userData.cleared)) userData.cleared=[];
+    } else {
+      userData = defaultData();
+    }
+  }catch(e){
+    console.error(e);
+    userData = defaultData();
+  }
+}
+
+async function saveUserData(){
+  try{
+    const ref = doc(db,'users', currentUser);
+    await setDoc(ref, userData);
+  }catch(e){
+    console.error(e);
+  }
+}
+
+// ============================
+// 画面切り替え
+// ============================
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function goMap(){renderMap();show('sc-map');}
+
+// ============================
+// ログイン
+// ============================
+const idInput = document.getElementById('id-input');
+const loginBtn = document.getElementById('login-btn');
+idInput.addEventListener('input',()=>{
+  loginBtn.disabled = idInput.value.trim().length !== 8;
+  document.getElementById('login-err').textContent='';
+});
+idInput.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+
+async function doLogin(){
+  const v = idInput.value.trim();
+  if(v.length!==8){document.getElementById('login-err').textContent='8文字のIDを入力してね';return;}
+  loginBtn.disabled=true;
+  document.getElementById('loading-msg').textContent='読み込み中...';
+  currentUser = v;
+  await loadUserData();
+  document.getElementById('user-badge').textContent='ID: '+currentUser;
+  document.getElementById('loading-msg').textContent='';
+  loginBtn.disabled=false;
+  goMap();
+}
+
+function doLogout(){
+  currentUser=null; userData=defaultData();
+  idInput.value=''; loginBtn.disabled=true;
+  document.getElementById('login-err').textContent='';
+  show('sc-login');
+}
+
+// ============================
+// リセット
+// ============================
+function openResetModal(){document.getElementById('reset-modal').classList.remove('hidden');}
+function closeResetModal(){document.getElementById('reset-modal').classList.add('hidden');}
+async function confirmReset(){
+  userData=defaultData();
+  await saveUserData();
+  closeResetModal();
+  goMap();
+}
+
+// ============================
+// レベルマップ
+// ============================
+function isUnlocked(i){return i===0||userData.cleared.includes(i-1);}
+function isCleared(i){return userData.cleared.includes(i);}
+
+function renderMap(){
+  const grid=document.getElementById('level-grid');
+  grid.innerHTML='';
+  LEVELS.forEach((lv,i)=>{
+    const unlocked=isUnlocked(i), cleared=isCleared(i);
+    const best=userData.bestScores[i], plays=userData.playCounts[i]||0;
+    const cnt=Math.min(wordsForLv(lv).length, lv.qCount);
+    const btn=document.createElement('div');
+    btn.className='lv-btn'+(unlocked?'':' locked')+(cleared?' cleared':'');
+    btn.style.background=unlocked?lv.light:'#f5f5f7';
+    btn.style.borderColor=unlocked?lv.color:'transparent';
+    btn.style.color=unlocked?lv.dark:'#6e6e73';
+    let statsHtml='';
+    if(unlocked&&best) statsHtml=`<div class="lv-stats">最高 ${best.correct}/${best.total}<br>${plays}回プレイ</div>`;
+    else if(unlocked&&plays>0) statsHtml=`<div class="lv-stats">${plays}回プレイ</div>`;
+    btn.innerHTML=`<div class="lv-star">${cleared?'★':''}</div><div class="lv-num">${lv.label}</div><div class="lv-info">${unlocked?(lv.isMax?'全単語':lv.minLen+(lv.maxLen<99?'〜'+lv.maxLen:'以上')+'文字'):'🔒'}</div><div class="lv-info">${unlocked?cnt+'問':''}</div>${statsHtml}`;
+    if(unlocked) btn.onclick=()=>startLevel(i);
+    grid.appendChild(btn);
+  });
+}
+
+// ============================
+// クイズ
+// ============================
+function startLevel(idx){
+  currentLv=idx;
+  const lv=LEVELS[idx];
+  questions=wordsForLv(lv).slice(0,lv.qCount);
+  qi=0; correct=0; wrong=0; answered=false;
+  document.getElementById('q-title').textContent=lv.label+(lv.isMax?' 全単語MIX':'');
+  document.getElementById('prog-fill').style.background=lv.color;
+  document.getElementById('next-btn').style.background=lv.color;
+  show('sc-quiz');
+  renderQ();
+}
+
+function renderQ(){
+  const lv=LEVELS[currentLv], q=questions[qi];
+  document.getElementById('prog-fill').style.width=Math.round(qi/questions.length*100)+'%';
+  document.getElementById('q-counter').textContent=(qi+1)+'/'+questions.length;
+  document.getElementById('st-c').textContent=correct;
+  document.getElementById('st-w').textContent=wrong;
+  const badge=document.getElementById('q-badge');
+  badge.textContent=lv.label+' — '+wLen(q)+'文字';
+  badge.style.background=lv.light; badge.style.color=lv.dark;
+  document.getElementById('q-word').textContent=q.en;
+  document.getElementById('q-hint').textContent=q.hint||'';
+  document.getElementById('feedback').textContent='';
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('next-btn').disabled=true;
+  answered=false;
+  const opts=shuffle([q.ja,...getWrongOpts(q.ja,3)]);
+  const el=document.getElementById('choices');
+  el.innerHTML='';
+  opts.forEach(opt=>{
+    const b=document.createElement('button');
+    b.className='choice'; b.textContent=opt;
+    b.onclick=()=>answer(opt,q.ja);
+    el.appendChild(b);
+  });
+}
+
+function answer(chosen,cja){
+  if(answered)return;
+  answered=true;
+  document.querySelectorAll('.choice').forEach(b=>{
+    b.disabled=true;
+    if(b.textContent===cja) b.classList.add('correct');
+    else if(b.textContent===chosen&&chosen!==cja) b.classList.add('wrong');
+  });
+  const fb=document.getElementById('feedback');
+  if(chosen===cja){correct++;fb.textContent='✅ 正解！すごい！';fb.className='feedback correct';}
+  else{wrong++;fb.textContent='❌ 不正解… 正しくは「'+cja+'」だよ';fb.className='feedback wrong';}
+  document.getElementById('st-c').textContent=correct;
+  document.getElementById('st-w').textContent=wrong;
+  document.getElementById('next-btn').disabled=false;
+}
+
+function nextQ(){
+  qi++;
+  if(qi>=questions.length){showResult();return;}
+  renderQ();
+}
+
+// ============================
+// 結果
+// ============================
+async function showResult(){
+  const lv=LEVELS[currentLv], total=questions.length;
+  const pct=Math.round(correct/total*100);
+  userData.playCounts[currentLv]=(userData.playCounts[currentLv]||0)+1;
+  const isNewClear=pct>=80&&!isCleared(currentLv);
+  if(pct>=80&&!userData.cleared.includes(currentLv)) userData.cleared.push(currentLv);
+  const prev=userData.bestScores[currentLv];
+  const isNewBest=!prev||correct>prev.correct;
+  if(isNewBest) userData.bestScores[currentLv]={correct,total,pct};
+  const bestData=userData.bestScores[currentLv];
+
+  document.getElementById('prog-fill').style.width='100%';
+  document.getElementById('r-emoji').textContent=pct===100?'🏆':pct>=80?'🌟':pct>=60?'😊':'💪';
+  document.getElementById('r-score').textContent=correct+'/'+total+'問 正解';
+  document.getElementById('r-pct').textContent='正解率 '+pct+'%';
+  let msg='',sub='';
+  if(pct===100){msg='パーフェクト！最高だよ！';sub='全問正解、すばらしい！';}
+  else if(pct>=80){msg='クリア！おめでとう！';sub='次のレベルが解放されたよ！';}
+  else{msg='もう少し！';sub='80%以上でクリア。もう一度チャレンジしよう！';}
+  document.getElementById('r-msg').textContent=msg;
+  document.getElementById('r-sub').textContent=sub;
+
+  const badgesEl=document.getElementById('r-badges');
+  badgesEl.innerHTML='';
+  if(isNewClear){
+    const b=document.createElement('span');
+    b.className='r-badge';b.style.background=lv.light;b.style.color=lv.dark;
+    b.textContent='★ '+lv.label+' クリア！';
+    badgesEl.appendChild(b);
+  }
+  if(isNewBest&&userData.playCounts[currentLv]>1){
+    const b=document.createElement('span');
+    b.className='r-badge';b.style.background='#FAEEDA';b.style.color='#633806';
+    b.textContent='🎉 最高スコア更新！';
+    badgesEl.appendChild(b);
+  }
+
+  document.getElementById('rs-plays').textContent=userData.playCounts[currentLv]+'回';
+  document.getElementById('rs-best').textContent=bestData.correct+'/'+bestData.total+'問';
+  document.getElementById('rs-cleared').textContent=userData.cleared.length+'/'+LEVELS.length+'個';
+
+  const btns=document.getElementById('r-btns');
+  btns.innerHTML='';
+  const retry=document.createElement('button');
+  retry.className='outline-btn';retry.style.borderColor=lv.color;retry.style.color=lv.dark;
+  retry.textContent='もう一度';retry.onclick=()=>startLevel(currentLv);
+  btns.appendChild(retry);
+  const next=currentLv+1;
+  if(pct>=80&&next<LEVELS.length){
+    const nb=document.createElement('button');
+    nb.className='outline-btn';nb.style.borderColor=LEVELS[next].color;
+    nb.style.color=LEVELS[next].dark;nb.style.background=LEVELS[next].light;
+    nb.textContent=LEVELS[next].label+' へ！';nb.onclick=()=>startLevel(next);
+    btns.appendChild(nb);
+  }
+  const back=document.createElement('button');
+  back.className='outline-btn';back.style.borderColor='#d2d2d7';back.style.color='#6e6e73';
+  back.textContent='レベル選択へ';back.onclick=goMap;
+  btns.appendChild(back);
+
+  show('sc-result');
+
+  const saving=document.getElementById('r-saving');
+  saving.textContent='保存中...';
+  await saveUserData();
+  saving.textContent='✓ 保存しました（ID: '+currentUser+'）';
+}
+
+// グローバル公開
+window.doLogin=doLogin;
+window.doLogout=doLogout;
+window.openResetModal=openResetModal;
+window.closeResetModal=closeResetModal;
+window.confirmReset=confirmReset;
+window.goMap=goMap;
+window.nextQ=nextQ;
+</script>
+</body>
+</html>
